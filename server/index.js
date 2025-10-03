@@ -24,11 +24,11 @@ app.use(
   })
 );
 
-// Multer storage to disk
+// Multer storage to disk !!!
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOAD_DIR),
   filename: (req, file, cb) => {
-    // safe, timestamped filename (no path traversal)
+    // timestamped filename (no path traversal)
     const ext = path.extname(file.originalname);
     const base = path.basename(file.originalname, ext).replace(/[^\w\-]+/g, "_");
     const safe = `${Date.now()}_${base}${ext.toLowerCase()}`;
@@ -36,7 +36,7 @@ const storage = multer.diskStorage({
   }
 });
 
-// Optional: restrict to images/videos only
+// restrict to images/videos only
 const fileFilter = (req, file, cb) => {
   const allowed = [
     "image/jpeg","image/png","image/gif","image/webp","image/heic",
@@ -64,13 +64,29 @@ app.post("/api/upload", upload.array("files", 10), (req, res) => {
   res.json({ ok: true, files });
 });
 
-// API: list files (basic)
+// API: list files -> improved.... because of the video issue
 app.get("/api/files", (req, res) => {
   const list = fs.readdirSync(UPLOAD_DIR).map(name => {
     const full = path.join(UPLOAD_DIR, name);
     const stat = fs.statSync(full);
     if (!stat.isFile()) return null;
-    const mimeType = mime.lookup(name) || "application/octet-stream";
+
+    // robust mimetype detection
+    let mimeType = mime.lookup(name) || "";
+    if (!mimeType || mimeType === "application/octet-stream") {
+      const lower = name.toLowerCase();
+      if (/\.(mp4)$/.test(lower)) mimeType = "video/mp4";
+      else if (/\.(mov)$/.test(lower)) mimeType = "video/quicktime";
+      else if (/\.(webm)$/.test(lower)) mimeType = "video/webm";
+      else if (/\.(mkv)$/.test(lower)) mimeType = "video/x-matroska";
+      else if (/\.(png)$/.test(lower)) mimeType = "image/png";
+      else if (/\.(jpe?g)$/.test(lower)) mimeType = "image/jpeg";
+      else if (/\.(gif)$/.test(lower)) mimeType = "image/gif";
+      else if (/\.(webp)$/.test(lower)) mimeType = "image/webp";
+      else if (/\.(heic)$/.test(lower)) mimeType = "image/heic";
+      else mimeType = "application/octet-stream";
+    }
+
     return {
       filename: name,
       size: stat.size,
@@ -83,6 +99,7 @@ app.get("/api/files", (req, res) => {
   res.json({ ok: true, files: list });
 });
 
+
 // API: delete a file
 app.delete("/api/files/:filename", (req, res) => {
   const fname = path.basename(req.params.filename);
@@ -91,6 +108,50 @@ app.delete("/api/files/:filename", (req, res) => {
   fs.unlinkSync(full);
   res.json({ ok: true });
 });
+
+//video issue fix
+app.get("/uploads/:filename", (req, res) => {
+  const fname = path.basename(req.params.filename);
+  const filePath = path.join(UPLOAD_DIR, fname);
+  if (!fs.existsSync(filePath)) return res.sendStatus(404);
+
+  const stat = fs.statSync(filePath);
+  const fileSize = stat.size;
+  const range = req.headers.range;
+  const type = mime.lookup(filePath) || "application/octet-stream";
+
+  if (range) {
+    const parts = range.replace(/bytes=/, "").split("-");
+    const start = parseInt(parts[0], 10);
+    const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
+
+    if (start >= fileSize || end >= fileSize) {
+      res.status(416).set({
+        "Content-Range": `bytes */${fileSize}`
+      }).end();
+      return;
+    }
+
+    const chunkSize = end - start + 1;
+    res.writeHead(206, {
+      "Content-Range": `bytes ${start}-${end}/${fileSize}`,
+      "Accept-Ranges": "bytes",
+      "Content-Length": chunkSize,
+      "Content-Type": type,
+      "Cache-Control": "public, max-age=604800, immutable"
+    });
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+  } else {
+    res.writeHead(200, {
+      "Content-Length": fileSize,
+      "Content-Type": type,
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "public, max-age=604800, immutable"
+    });
+    fs.createReadStream(filePath).pipe(res);
+  }
+});
+
 
 // serve static files safely
 app.use("/uploads", express.static(UPLOAD_DIR, {
@@ -104,7 +165,6 @@ app.use("/uploads", express.static(UPLOAD_DIR, {
 }));
 
 app.get("/", (_req, res) => res.send("banana"));
-
 
 app.use((err, _req, res, _next) => {
   console.error(err);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-
+import "./App.css";
 const API = import.meta.env.VITE_API_URL;
 
 export default function App() {
@@ -59,71 +59,99 @@ export default function App() {
     fetchFiles();
   };
 
-  const isImage = (m) => m.startsWith("image/");
-  const isVideo = (m) => m.startsWith("video/");
+const isImage = (f) =>
+  f?.mimetype?.startsWith("image/") ||
+  /\.(png|jpe?g|gif|webp|heic)$/i.test(f?.filename || f?.originalname || "");
 
-  return (
-    <div style={{ fontFamily: "Inter, system-ui, sans-serif", padding: 24, maxWidth: 900, margin: "0 auto" }}>
-      <h1 style={{ fontSize: 28, marginBottom: 12 }}>Simple Image/Video Uploader</h1>
-      <p style={{ color: "#555", marginBottom: 16 }}>Files are stored on the server’s disk, not in MongoDB.</p>
+const isVideo = (f) =>
+  f?.mimetype?.startsWith("video/") ||
+  /\.(mp4|mov|webm|mkv)$/i.test(f?.filename || f?.originalname || "");
 
-      <div style={{
-        border: "2px dashed #ccc", borderRadius: 12, padding: 24, marginBottom: 16, textAlign: "center"
+ 
+
+return (
+  <div className="container">
+    <h1 className="title">Img / Vd Uploader</h1>
+    <p className="subtitle">upload your files below ;)</p>
+
+    <div
+      className="dropzone"
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        const dt = e.dataTransfer;
+        if (!dt.files?.length) return;
+        const fakeEvent = { target: { files: dt.files, value: "" } };
+        handleChange(fakeEvent);
       }}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          const dt = e.dataTransfer;
-          if (!dt.files?.length) return;
-          const fakeEvent = { target: { files: dt.files, value: "" } };
-          handleChange(fakeEvent);
-        }}
-      >
-        <button onClick={handleChoose} style={{ padding: "10px 16px", borderRadius: 8, border: "1px solid #ddd", cursor: "pointer" }}>
-          Choose files
-        </button>
-        <input ref={inputRef} type="file" multiple accept="image/*,video/*" style={{ display: "none" }} onChange={handleChange} />
-        <p style={{ marginTop: 8, color: "#777" }}>or drag & drop here</p>
+    >
+      <button type="button" className="uploadButton" onClick={handleChoose}>
+        Choose files
+      </button>
+      <input
+        ref={inputRef}
+        type="file"
+        multiple
+        accept="image/*,video/*"
+        className="hiddenInput"
+        onChange={handleChange}
+      />
+      <p className="dropHint">or drag &amp; drop here</p>
 
-        {uploading && (
-          <div style={{ marginTop: 12 }}>
-            <div style={{ height: 8, background: "#eee", borderRadius: 999 }}>
-              <div style={{ width: `${progress}%`, height: 8, borderRadius: 999, background: "#999" }} />
-            </div>
-            <div style={{ fontSize: 12, marginTop: 6 }}>{progress}%</div>
+      {uploading && (
+        <div
+          className="progressWrap"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+        >
+          <div className="progressTrack">
+            <div className="progressBar" style={{ width: `${progress}%` }} />
           </div>
-        )}
-      </div>
-
-      <h2 style={{ fontSize: 20, margin: "16px 0" }}>Gallery</h2>
-      {!files.length ? (
-        <div style={{ color: "#777" }}>No files yet.</div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 16 }}>
-          {files.map(f => (
-            <div key={f.filename} style={{ border: "1px solid #eee", borderRadius: 12, padding: 12 }}>
-              <div style={{ aspectRatio: "16 / 9", background: "#fafafa", borderRadius: 8, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                {isImage(f.mimetype) ? (
-                  <img src={`${API}${f.url}`} alt={f.filename} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                ) : isVideo(f.mimetype) ? (
-                  <video controls preload="metadata" style={{ width: "100%", height: "100%" }}>
-                    <source src={`${API}${f.url}`} type={f.mimetype} />
-                  </video>
-                ) : (
-                  <span>Unsupported type</span>
-                )}
-              </div>
-              <div style={{ marginTop: 8, fontSize: 12, color: "#444" }}>{f.originalname || f.filename}</div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
-                <a href={`${API}${f.url}`} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>Open</a>
-                <button onClick={() => handleDelete(f.filename)} style={{ fontSize: 12, border: "1px solid #eee", borderRadius: 6, padding: "4px 8px", cursor: "pointer" }}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
+          <div className="progressText">{progress}%</div>
         </div>
       )}
     </div>
-  );
+
+    <h2 className="galleryTitle">Gallery</h2>
+    {!files.length ? (
+      <div className="empty">No files yet.</div>
+    ) : (
+      <div className="grid">
+        {files.map((f) => (
+          <div key={f.filename} className="card">
+            <div className="media">
+              {isImage(f) ? (
+                <img src={`${API}${f.url}`} alt={f.filename} />
+              ) : isVideo(f) ? (
+                <video
+                  controls
+                  preload="metadata"
+                  src={`${API}${f.url}#t=0.001`}
+                />
+              ) : (
+                <span>Unsupported type</span>
+              )}
+            </div>
+            <div className="filename">{f.originalname || f.filename}</div>
+            <div className="cardActions">
+              <a className="link" href={`${API}${f.url}`} target="_blank" rel="noreferrer">
+                Open
+              </a>
+              <button
+                type="button"
+                className="deleteBtn"
+                onClick={() => handleDelete(f.filename)}
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+);
+
 }
