@@ -9,10 +9,10 @@ export default function App() {
   const inputRef = useRef(null);
 
   const fetchFiles = async () => {
-    const res = await fetch(`${API}/api/files`);
-    const data = await res.json();
-    if (data.ok) setFiles(data.files);
-  };
+  const res = await fetch(`${API}/api/files`);
+  const data = await res.json();
+  if (data.ok) setFiles(data.files);
+};
 
   useEffect(() => { fetchFiles(); }, []);
 
@@ -31,7 +31,7 @@ export default function App() {
     // use fetch with progress (via xhr fallback)
     await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${API}/api/upload`);
+      xhr.open("POST", `${API}/api/files/upload`);
       xhr.upload.onprogress = (evt) => {
         if (evt.lengthComputable) {
           setProgress(Math.round((evt.loaded / evt.total) * 100));
@@ -54,10 +54,10 @@ export default function App() {
     e.target.value = "";
   };
 
-  const handleDelete = async (filename) => {
-    await fetch(`${API}/api/files/${encodeURIComponent(filename)}`, { method: "DELETE" });
-    fetchFiles();
-  };
+  const handleDelete = async (idOrFilename) => {
+  await fetch(`${API}/api/files/${encodeURIComponent(idOrFilename)}`, { method: "DELETE" });
+  fetchFiles();
+};
 
 const isImage = (f) =>
   f?.mimetype?.startsWith("image/") ||
@@ -120,7 +120,7 @@ return (
     ) : (
       <div className="grid">
         {files.map((f) => (
-          <div key={f.filename} className="card">
+          <div key={f._id ||f.filename} className="card">
             <div className="media">
               {isImage(f) ? (
                 <img src={`${API}${f.url}`} alt={f.filename} />
@@ -136,16 +136,34 @@ return (
             </div>
             <div className="filename">{f.originalname || f.filename}</div>
             <div className="cardActions">
-              <a className="link" href={`${API}${f.url}`} target="_blank" rel="noreferrer">
-                Open
-              </a>
-              <button
-                type="button"
-                className="deleteBtn"
-                onClick={() => handleDelete(f.filename)}
-              >
-                Delete
-              </button>
+                <a
+                    className="link"
+                    href={`${API}${f.url}`}
+                    target={isImage(f) ? "_blank" : undefined}
+                    rel={isImage(f) ? "noreferrer" : undefined}
+                    download={isVideo(f) ? f.filename : undefined}
+                  >
+                    {isVideo(f) ? "download video" : isImage(f) ? "preview photo" : "open"}
+                </a>
+                          <button className="btn-6"
+                          type="button"
+                          onClick={() => handleDelete(f.filename)}
+                          >
+                          <span class="button-text"></span>
+                          <span class="animation">
+                            <span class="paper-wrapper">
+                              <span class="paper"></span>
+                            </span>
+                            <span class="shredded-wrapper">
+                              <span class="shredded"></span>
+                            </span>
+                            <span class="lid"></span>
+                            <span class="can">
+                              <span class="filler"></span>
+                            </span>
+                          </span>
+                        </button> 
+
             </div>
           </div>
         ))}
