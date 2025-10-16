@@ -4,17 +4,17 @@ import {
   uploadFiles,
   listFiles,
   deleteFile,
-  streamUpload
+  streamChanges
 } from "../controllers/media.controller.js";
+import { purgeByKey } from "../controllers/media.controller.js";
+
 
 const router = Router();
 
-// API endpoints
-router.post("/upload", upload.array("files", 10), uploadFiles);
-router.get("/", listFiles);
-router.delete("/:idOrFilename", deleteFile);
-
-// Public file streaming 
-router.get("/../uploads/:filename", streamUpload); // mounted stream in app.js 
+router.post("/upload", upload.array("files", 10), uploadFiles); 
+router.get("/", listFiles);                                     
+router.get("/changes", streamChanges);                          
+router.delete("/:idOrFilename", deleteFile);                    
+router.delete("/purge/:key", purgeByKey);   
 
 export default router;

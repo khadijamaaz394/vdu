@@ -1,4 +1,3 @@
-// src/config/db.js
 import mongoose from "mongoose";
 import { MONGO_URI } from "./env.js";
 

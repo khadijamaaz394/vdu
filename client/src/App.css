@@ -76,8 +76,6 @@ body {
 .cardActions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .link { font-size: 12px; text-decoration: underline; color: inherit; }
 
-
-
 .btn-6 {
   position: absolute;
   scale: 0.5;

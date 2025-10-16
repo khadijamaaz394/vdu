@@ -1,4 +1,3 @@
-// src/config/env.js
 import dotenv from "dotenv";
 import path from "path";
 import fs from "fs";
@@ -14,7 +13,14 @@ export const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/upl
 export const ROOT_DIR = process.cwd();
 export const UPLOAD_DIR = path.join(ROOT_DIR, "uploads");
 
-// Ensure uploads/ exists when using disk storage
 if (STORAGE_DRIVER === "disk") {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
+
+export const S3_BUCKET = process.env.S3_BUCKET;
+export const S3_REGION = process.env.S3_REGION || "ap-south-1";
+export const S3_ENDPOINT = process.env.S3_ENDPOINT || "";
+export const S3_FORCE_PATH_STYLE = process.env.S3_FORCE_PATH_STYLE || "";
+export const S3_PUBLIC_URL_BASE = process.env.S3_PUBLIC_URL_BASE || "";
+export const S3_SIGNED_URL_TTL = process.env.S3_SIGNED_URL_TTL || "";
+
